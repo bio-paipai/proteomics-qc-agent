@@ -4,6 +4,11 @@ from pathlib import Path
 from typing import Any
 
 from ..config import M01Config
+from ..conversation import (
+    get_conversation_state as get_saved_conversation_state,
+    inspect_workspace_manifest as build_workspace_manifest,
+    run_conversation_turn,
+)
 from ..core import QualitativeAnalysis
 
 
@@ -160,6 +165,46 @@ def venn_upset_plot(
     }
 
 
+def chat_proteomics_workflow(
+    message: str,
+    input_path: str = "",
+    workspace_path: str = "",
+    meta_path: str = "",
+    output_dir: str = "./output",
+    input_mode: str = "auto",
+    output_mode: str = "default",
+    normalization: str = "auto",
+    min_valid_fraction: float = 0.70,
+) -> dict[str, Any]:
+    return run_conversation_turn(
+        message=message,
+        input_path=input_path,
+        workspace_path=workspace_path,
+        meta_path=meta_path,
+        output_dir=output_dir,
+        input_mode=input_mode,
+        output_mode=output_mode,
+        normalization=normalization,
+        min_valid_fraction=min_valid_fraction,
+    ).to_dict()
+
+
+def get_conversation_state(output_dir: str = "./output") -> dict[str, Any]:
+    return get_saved_conversation_state(output_dir=output_dir)
+
+
+def inspect_workspace_manifest(
+    workspace_path: str,
+    meta_path: str = "",
+    output_dir: str = "./output",
+) -> dict[str, Any]:
+    return build_workspace_manifest(
+        workspace_path=workspace_path,
+        meta_path=meta_path,
+        output_dir=output_dir,
+    )
+
+
 def build_mcp_server():
     try:
         from fastmcp import FastMCP
@@ -272,6 +317,46 @@ def build_mcp_server():
             output_mode=output_mode,
             normalization=normalization,
             min_valid_fraction=min_valid_fraction,
+        )
+
+    @mcp.tool()
+    def chat_proteomics_workflow_tool(
+        message: str,
+        input_path: str = "",
+        workspace_path: str = "",
+        meta_path: str = "",
+        output_dir: str = "./output",
+        input_mode: str = "auto",
+        output_mode: str = "default",
+        normalization: str = "auto",
+        min_valid_fraction: float = 0.70,
+    ) -> dict[str, Any]:
+        return chat_proteomics_workflow(
+            message=message,
+            input_path=input_path,
+            workspace_path=workspace_path,
+            meta_path=meta_path,
+            output_dir=output_dir,
+            input_mode=input_mode,
+            output_mode=output_mode,
+            normalization=normalization,
+            min_valid_fraction=min_valid_fraction,
+        )
+
+    @mcp.tool()
+    def get_conversation_state_tool(output_dir: str = "./output") -> dict[str, Any]:
+        return get_conversation_state(output_dir=output_dir)
+
+    @mcp.tool()
+    def inspect_workspace_manifest_tool(
+        workspace_path: str,
+        meta_path: str = "",
+        output_dir: str = "./output",
+    ) -> dict[str, Any]:
+        return inspect_workspace_manifest(
+            workspace_path=workspace_path,
+            meta_path=meta_path,
+            output_dir=output_dir,
         )
 
     return mcp

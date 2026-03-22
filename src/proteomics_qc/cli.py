@@ -7,6 +7,7 @@ from pathlib import Path
 import sys
 
 from .config import M01Config
+from .conversation import load_conversation_state, run_conversation_turn
 from .core import QualitativeAnalysis
 from .recognition.signatures import SOFTWARE_SIGNATURES
 from .rules import build_rule_prompt_payload, interactive_rule_builder, list_supported_input_modes
@@ -139,6 +140,48 @@ def command_demo(args: argparse.Namespace) -> int:
     return 0
 
 
+def _conversation_kwargs(args: argparse.Namespace) -> dict:
+    return {
+        "message": getattr(args, "message", ""),
+        "input_path": getattr(args, "input", ""),
+        "workspace_path": getattr(args, "workspace", ""),
+        "meta_path": getattr(args, "meta", ""),
+        "output_dir": getattr(args, "output", "./output"),
+        "input_mode": getattr(args, "input_mode", None),
+        "output_mode": getattr(args, "output_mode", None),
+        "normalization": getattr(args, "normalization", None),
+        "min_valid_fraction": getattr(args, "min_valid_fraction", None),
+    }
+
+
+def command_chat(args: argparse.Namespace) -> int:
+    result = run_conversation_turn(**_conversation_kwargs(args))
+    _print(result.to_dict())
+    return 0
+
+
+def command_repl(args: argparse.Namespace) -> int:
+    while True:
+        try:
+            message = input("pqc> ").strip()
+        except EOFError:
+            break
+        if not message:
+            continue
+        if message.lower() in {"exit", "quit"}:
+            break
+        payload = _conversation_kwargs(args)
+        payload["message"] = message
+        result = run_conversation_turn(**payload)
+        _print(result.to_dict())
+    return 0
+
+
+def command_session_show(args: argparse.Namespace) -> int:
+    _print(load_conversation_state(args.output).to_dict())
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="pqc", description="Proteomics preprocessing and QC toolkit")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -214,6 +257,37 @@ def build_parser() -> argparse.ArgumentParser:
     demo_parser.add_argument("--min-valid-fraction", default=0.70, type=float)
     demo_parser.add_argument("--output", default="./output/demo")
     demo_parser.set_defaults(func=command_demo)
+
+    def add_conversation_arguments(target: argparse.ArgumentParser, require_message: bool = False) -> None:
+        target.add_argument("--message", required=require_message, help="Natural-language workflow request")
+        target.add_argument("--input", default="", help="Optional input result table or canonical package path")
+        target.add_argument("--workspace", default="", help="Optional workspace directory to scan")
+        target.add_argument("--meta", default="", help="Optional sample metadata CSV")
+        target.add_argument("--output", default="./output", help="Output directory and session anchor")
+        target.add_argument("--input-mode", default=None, help="Optional explicit input mode override")
+        target.add_argument(
+            "--normalization",
+            default=None,
+            choices=["auto", "none", "median", "quantile"],
+        )
+        target.add_argument("--min-valid-fraction", default=None, type=float)
+        target.add_argument(
+            "--output-mode",
+            default=None,
+            choices=["default", "audit"],
+        )
+
+    chat_parser = subparsers.add_parser("chat", help="Run one natural-language conversation turn")
+    add_conversation_arguments(chat_parser, require_message=True)
+    chat_parser.set_defaults(func=command_chat)
+
+    repl_parser = subparsers.add_parser("repl", help="Start an interactive conversation loop")
+    add_conversation_arguments(repl_parser, require_message=False)
+    repl_parser.set_defaults(func=command_repl)
+
+    session_parser = subparsers.add_parser("session-show", help="Show the saved conversation session")
+    session_parser.add_argument("--output", default="./output", help="Output directory and session anchor")
+    session_parser.set_defaults(func=command_session_show)
 
     return parser
 

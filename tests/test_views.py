@@ -60,10 +60,18 @@ class ViewTests(unittest.TestCase):
                 "M00C_missingness_overview",
                 "M00D_intensity_distribution",
             })
+            self.assertEqual(set(report.table_paths.keys()), {
+                "M00_pca_coordinates",
+                "M00_sample_correlation_matrix",
+                "M00_sample_identification_counts",
+            })
             self.assertTrue(all(paths for paths in report.figure_paths.values()))
             for paths in report.figure_paths.values():
                 for path in paths:
                     self.assertTrue(Path(path).exists())
+            self.assertTrue(Path(report.table_paths["M00_sample_correlation_matrix"]).exists())
+            self.assertTrue(Path(report.table_paths["M00_sample_identification_counts"]).exists())
+            self.assertTrue(Path(report.table_paths["M00_pca_coordinates"]).exists())
 
     def test_initial_qc_flags_extreme_missing_sample(self) -> None:
         profile = load_knowledge_profile("diann")

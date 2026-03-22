@@ -4,7 +4,7 @@
 
 `recognition -> knowledge -> raw bundle -> analysis view -> initial QC -> preprocessing -> final analysis`
 
-It can quickly recognize common export families such as `DIA-NN`, `FragPipe`, `Mascot`, `MaxQuant`, `PEAKS`, `Proteome Discoverer`, `Spectronaut`, and `Skyline`. The deepest end-to-end coverage is still centered on `DIA-NN`, but the system now preserves much richer raw semantics before deriving an analysis matrix.
+It can quickly recognize common export families such as `DIA-NN`, `FragPipe`, `Mascot`, `MaxQuant`, `PEAKS`, `Proteome Discoverer`, `Spectronaut`, and `Skyline`. The deepest end-to-end coverage is still centered on `label-free DIA` and especially `DIA-NN`, but the system now preserves much richer raw semantics before deriving an analysis matrix.
 
 ## Why this repo
 
@@ -12,6 +12,7 @@ It can quickly recognize common export families such as `DIA-NN`, `FragPipe`, `M
 - Research-oriented: keep more of the original protein-level context instead of immediately collapsing to a thin matrix
 - Traceable: separate software knowledge, raw extraction, analysis view, preprocessing plan, and final QC report
 - Agent-friendly: JSON summaries, stable user-facing outputs by default, and detailed audit artifacts when needed
+- Conversation-ready: a persistent chat layer now sits on top of the pipeline for natural-language workflow control
 
 ## Current workflow
 
@@ -71,6 +72,54 @@ Install:
 pip install proteomics-qc-agent
 ```
 
+For MCP support:
+
+```bash
+pip install "proteomics-qc-agent[mcp]"
+```
+
+### Natural-language workflow entrypoints
+
+Run one conversation turn against a DIA export:
+
+```bash
+pqc chat \
+  --message "帮我做完整 QC" \
+  --input ./data/software/cases/DIA-NN/report.pg_matrix_ProtE.tsv \
+  --meta ./data/software/meta/sample_info_demo.csv \
+  --output ./output/chat_demo
+```
+
+Scan a workspace and let the system suggest the most likely main input:
+
+```bash
+pqc chat \
+  --message "scan this folder and prepare the DIA workflow" \
+  --workspace ./data/software/cases/DIA-NN \
+  --output ./output/chat_workspace
+```
+
+Continue a persistent session locally:
+
+```bash
+pqc repl \
+  --workspace ./data/software/cases/DIA-NN \
+  --meta ./data/software/meta/sample_info_demo.csv \
+  --output ./output/chat_session
+```
+
+Inspect the saved session state:
+
+```bash
+pqc session-show --output ./output/chat_session
+```
+
+The conversation session is stored under:
+
+```text
+output/<run>/.pqc_session/session.json
+```
+
 Run the bundled demo:
 
 ```bash
@@ -114,6 +163,24 @@ pqc preprocess \
 That path still produces an `initial QC`-aware preprocessing report and analysis-ready outputs, but skips metadata-dependent interpretation.
 
 ## Python API
+
+Natural-language orchestration:
+
+```python
+from proteomics_qc import run_conversation_turn
+
+result = run_conversation_turn(
+    message="帮我先识别这个 DIA 结果，再做完整 QC",
+    input_path="./data/software/cases/DIA-NN/report.pg_matrix_ProtE.tsv",
+    meta_path="./data/software/meta/sample_info_demo.csv",
+    output_dir="./output/chat_demo",
+)
+
+print(result.to_dict()["assistant_message"])
+print(result.to_dict()["artifacts"])
+```
+
+Direct analysis API:
 
 ```python
 from proteomics_qc import M01Config, QualitativeAnalysis
@@ -173,6 +240,10 @@ Default mode writes a smaller, user-facing result set:
 results/
   diann_analysis_table.csv
   sample_metadata.csv
+tables/
+  M00_pca_coordinates.csv
+  M00_sample_correlation_matrix.csv
+  M00_sample_identification_counts.csv
 figures/
   M00A_pca_preview.png
   M00B_sample_correlation.png
@@ -185,9 +256,12 @@ figures/
 reports/
   preprocessing_report.json
   analysis_report.json
+.pqc_session/
+  session.json
 ```
 
 For DIA-NN, `diann_analysis_table.csv` merges the core feature annotations and the analysis-ready abundance matrix into one user-facing table. Other software families can still fall back to the generic split-table export until their dedicated exporters are added.
+The default `tables/` exports give users the numeric counterpart of the M00 previews: PCA coordinates, the sample-correlation matrix, and per-sample identified-feature counts with missingness and median intensity summaries.
 
 If you also want raw bundle summaries, canonical package files, and step-by-step audit artifacts, add:
 
@@ -211,6 +285,19 @@ reports/
   M01_qc_report.json
 ```
 
+When you use the conversation layer, returned JSON also includes:
+
+- `assistant_message`
+- `intent`
+- `resolved_inputs`
+- `actions_run`
+- `artifacts`
+- `warnings`
+- `needs_clarification`
+- `needs_confirmation`
+- `next_suggestions`
+- `session_path`
+
 ## What is not in scope
 
 - Differential expression, enrichment, or downstream biology modules
@@ -226,8 +313,12 @@ src/proteomics_qc/knowledge/    software knowledge profiles
 src/proteomics_qc/extraction/   raw semantic extraction
 src/proteomics_qc/views/        analysis view derivation
 src/proteomics_qc/exporters/    software-specific user-facing outputs
-src/proteomics_qc/qc/           initial QC helpers
+src/proteomics_qc/qc/           initial QC analyzers and orchestration
+src/proteomics_qc/m01/          final QC analyzers, figures, and tables
+src/proteomics_qc/conversation/ persistent conversation parser, session, workspace, orchestration
 src/proteomics_qc/              preprocessing, reporting, CLI, MCP wrapper
+src/proteomics_qc/stats.py      legacy compatibility shim for m01 stats imports
+src/proteomics_qc/plots.py      legacy compatibility shim for m01 plotting imports
 data/software/cases/            public example exports with provenance
 data/software/meta/             public demo metadata
 tests/assets/                   test-only fixture exports across supported families
@@ -239,6 +330,7 @@ docs/                           architecture, quickstart, specs, rules
 
 - Chinese companion README: [README.zh-CN.md](README.zh-CN.md)
 - Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- Development playbook (CN): [docs/DEVELOPMENT_PLAYBOOK.zh-CN.md](docs/DEVELOPMENT_PLAYBOOK.zh-CN.md)
 - Knowledge base: [docs/KNOWLEDGE_BASE.md](docs/KNOWLEDGE_BASE.md)
 - Quickstart: [docs/QUICKSTART.md](docs/QUICKSTART.md)
 - Input specs: [docs/INPUT_SPECS.md](docs/INPUT_SPECS.md)

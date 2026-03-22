@@ -17,7 +17,7 @@
 4. `views/`
    负责从 `SoftwareRawBundle` 派生 `AnalysisMatrixView`，供初步 QC 和预处理使用。
 5. `qc/`
-   负责 `initial QC`，给用户提供预处理前的决策依据。
+   负责 `initial QC`，给用户提供预处理前的决策依据。当前已按分析类型拆分为 `pca.py / correlation.py / missingness.py / identification.py`，`initial.py` 只负责编排。
 6. `preprocessing/core`
    负责正式预处理和 M01 报告。
 

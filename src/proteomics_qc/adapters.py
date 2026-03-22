@@ -65,6 +65,20 @@ def _deduplicate_feature_ids(source_ids: pd.Series) -> pd.Series:
     return feature_ids
 
 
+def _semantic_warnings_for_canonical(canonical: CanonicalProteinMatrix) -> list[str]:
+    warnings: list[str] = []
+    if canonical.value_semantics.get("is_normalized"):
+        warnings.append("value already normalized")
+    if canonical.value_semantics.get("is_logged"):
+        warnings.append(f"value scale is {canonical.value_semantics.get('scale')}")
+    if not canonical.feature_metadata["gene_symbol"].fillna("").astype(str).str.strip().any():
+        warnings.append("gene symbol unavailable")
+    excluded = canonical.analysis_exclusion_summary()
+    if any(excluded.get(flag, 0) > 0 for flag in ("is_decoy", "is_contaminant", "is_reverse")):
+        warnings.append("metadata preserved but excluded from analysis by default flags")
+    return warnings
+
+
 class BaseSearchResultAdapter(ABC):
     input_mode = "base"
     source_engine = "base"
@@ -101,7 +115,7 @@ class CanonicalPackageAdapter(BaseSearchResultAdapter):
             rule_source="package",
             rule_path=str(manifest),
             read_options={"canonical_package_version": 2},
-            semantic_warnings=self._semantic_warnings(canonical),
+            semantic_warnings=_semantic_warnings_for_canonical(canonical),
         )
 
     def parse(self, input_path: str | Path) -> CanonicalProteinMatrix:
@@ -109,21 +123,6 @@ class CanonicalPackageAdapter(BaseSearchResultAdapter):
         if not _is_canonical_package(file_path):
             raise ValueError("Canonical input must be a package directory or canonical_manifest.json path.")
         return CanonicalProteinMatrix.load_package(file_path)
-
-    @staticmethod
-    def _semantic_warnings(canonical: CanonicalProteinMatrix) -> list[str]:
-        warnings: list[str] = []
-        if canonical.value_semantics.get("is_normalized"):
-            warnings.append("value already normalized")
-        if canonical.value_semantics.get("is_logged"):
-            warnings.append(f"value scale is {canonical.value_semantics.get('scale')}")
-        if not canonical.feature_metadata["gene_symbol"].fillna("").astype(str).str.strip().any():
-            warnings.append("gene symbol unavailable")
-        excluded = canonical.analysis_exclusion_summary()
-        if any(excluded.get(flag, 0) > 0 for flag in ("is_decoy", "is_contaminant", "is_reverse")):
-            warnings.append("metadata preserved but excluded from analysis by default flags")
-        return warnings
-
 
 class RuleBasedSearchResultAdapter(BaseSearchResultAdapter):
     def __init__(self, loaded_rule: LoadedRule) -> None:
@@ -318,19 +317,6 @@ class RuleBasedSearchResultAdapter(BaseSearchResultAdapter):
             "row_filter_suggestions": list(self.rule.preprocess_filters),
         }
 
-    def _semantic_warnings(self, canonical: CanonicalProteinMatrix) -> list[str]:
-        warnings: list[str] = []
-        if canonical.value_semantics.get("is_normalized"):
-            warnings.append("value already normalized")
-        if canonical.value_semantics.get("is_logged"):
-            warnings.append(f"value scale is {canonical.value_semantics.get('scale')}")
-        if not canonical.feature_metadata["gene_symbol"].fillna("").astype(str).str.strip().any():
-            warnings.append("gene symbol unavailable")
-        excluded = canonical.analysis_exclusion_summary()
-        if any(excluded.get(flag, 0) > 0 for flag in ("is_decoy", "is_contaminant", "is_reverse")):
-            warnings.append("metadata preserved but excluded from analysis by default flags")
-        return warnings
-
     def _build_canonical(
         self,
         path: Path,
@@ -384,7 +370,7 @@ class RuleBasedSearchResultAdapter(BaseSearchResultAdapter):
             rule_source=self.loaded_rule.source,
             rule_path=self.loaded_rule.path,
             read_options={key: value for key, value in read_meta.items() if value not in {"", None}},
-            semantic_warnings=self._semantic_warnings(canonical),
+            semantic_warnings=_semantic_warnings_for_canonical(canonical),
         )
 
     def parse(self, input_path: str | Path) -> CanonicalProteinMatrix:

@@ -546,6 +546,7 @@ class InitialQCReport:
     distribution_summary: dict[str, Any]
     flagged_samples: list[str]
     figure_paths: dict[str, list[str]]
+    table_paths: dict[str, str]
     warnings: list[str]
     knowledge_summary: dict[str, Any]
 
@@ -558,6 +559,7 @@ class InitialQCReport:
             "distribution_summary": self.distribution_summary,
             "flagged_samples": self.flagged_samples,
             "figure_paths": self.figure_paths,
+            "table_paths": self.table_paths,
             "warnings": self.warnings,
             "knowledge_summary": self.knowledge_summary,
         }

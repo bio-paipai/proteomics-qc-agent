@@ -67,6 +67,9 @@ class CliTests(unittest.TestCase):
             self.assertTrue((Path(tmpdir) / "results" / "diann_analysis_table.csv").exists())
             self.assertTrue((Path(tmpdir) / "figures" / "M00A_pca_preview.png").exists())
             self.assertTrue((Path(tmpdir) / "figures" / "M00D_intensity_distribution.png").exists())
+            self.assertTrue((Path(tmpdir) / "tables" / "M00_pca_coordinates.csv").exists())
+            self.assertTrue((Path(tmpdir) / "tables" / "M00_sample_correlation_matrix.csv").exists())
+            self.assertTrue((Path(tmpdir) / "tables" / "M00_sample_identification_counts.csv").exists())
 
     def test_preprocess_command(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -89,6 +92,9 @@ class CliTests(unittest.TestCase):
             self.assertTrue((Path(tmpdir) / "results" / "diann_analysis_table.csv").exists())
             self.assertTrue((Path(tmpdir) / "figures" / "M00B_sample_correlation.png").exists())
             self.assertTrue((Path(tmpdir) / "figures" / "M00D_intensity_distribution.png").exists())
+            self.assertTrue((Path(tmpdir) / "tables" / "M00_pca_coordinates.csv").exists())
+            self.assertTrue((Path(tmpdir) / "tables" / "M00_sample_correlation_matrix.csv").exists())
+            self.assertTrue((Path(tmpdir) / "tables" / "M00_sample_identification_counts.csv").exists())
 
     def test_preprocess_command_audit_mode_keeps_intermediates(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:

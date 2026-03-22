@@ -10,26 +10,29 @@ from .config import M01Config
 from .extraction import extract_raw_bundle
 from .exporters import export_user_facing_results
 from .knowledge import load_knowledge_profile
-from .plots import (
+from .m01 import (
+    compute_identification_stats,
     plot_cumulative_identification,
     plot_dynamic_range,
     plot_identification_barplot,
     plot_preprocessing_qc_compare,
     plot_venn_upset,
+    compute_overlap_stats,
+    save_m01_tables,
 )
 from .preprocessing_decision import build_preprocessing_decision, resolve_preprocessing_plan
 from .preprocessing import load_meta, run_preprocessing_view
 from .qc import run_initial_qc
 from .recognition import classify_input
-from .reporting import generate_qc_interpretation, save_preprocessing_report, save_tables, utc_timestamp
+from .reporting import generate_qc_interpretation, save_preprocessing_report, utc_timestamp
 from .schemas import (
     AnalysisMatrixView,
     CanonicalProteinMatrix,
     FinalAnalysisReport,
     PreprocessingPlan,
+    SoftwareKnowledgeProfile,
     SoftwareRawBundle,
 )
-from .stats import compute_identification_stats, compute_overlap_stats
 from .utils import mark_placeholder_metadata, write_json
 from .views import build_analysis_view
 
@@ -44,6 +47,20 @@ def _default_meta_from_view(view: AnalysisMatrixView) -> pd.DataFrame:
     if "group" not in meta.columns:
         meta["group"] = ""
     return mark_placeholder_metadata(meta, True)
+
+
+def _resolved_meta_for_view(
+    analysis_view: AnalysisMatrixView,
+    meta_path: str | Path | None,
+) -> pd.DataFrame:
+    if meta_path is None:
+        return _default_meta_from_view(analysis_view)
+    meta = load_meta(meta_path)
+    canonical = analysis_view.to_canonical()
+    canonical.attach_external_sample_metadata(meta)
+    analysis_view.expression_matrix = canonical.assay_matrix.copy()
+    analysis_view.sample_metadata = canonical.sample_metadata.copy()
+    return mark_placeholder_metadata(_aligned_metadata(canonical, meta), False)
 
 
 def _supported_for_full_pipeline(software_id: str) -> bool:
@@ -136,16 +153,7 @@ class QualitativeAnalysis:
         knowledge_profile = load_knowledge_profile(software_id)
         raw_bundle = extract_raw_bundle(input_path, software_id, knowledge_profile)
         analysis_view = build_analysis_view(raw_bundle, knowledge_profile)
-        if meta_path is None:
-            meta = _default_meta_from_view(analysis_view)
-        else:
-            meta = load_meta(meta_path)
-            canonical = analysis_view.to_canonical()
-            canonical.attach_external_sample_metadata(meta)
-            analysis_view.expression_matrix = canonical.assay_matrix.copy()
-            analysis_view.sample_metadata = canonical.sample_metadata.copy()
-            meta = _aligned_metadata(canonical, meta)
-            meta = mark_placeholder_metadata(meta, False)
+        meta = _resolved_meta_for_view(analysis_view, meta_path)
         return cls(
             raw_bundle=raw_bundle,
             analysis_view=analysis_view,
@@ -169,15 +177,7 @@ class QualitativeAnalysis:
         knowledge_profile = load_knowledge_profile(canonical.source_engine)
         raw_bundle = extract_raw_bundle(matrix_path, "canonical", knowledge_profile)
         analysis_view = build_analysis_view(raw_bundle, knowledge_profile)
-        if meta_path is None:
-            meta = _default_meta_from_view(analysis_view)
-        else:
-            meta = load_meta(meta_path)
-            canonical.attach_external_sample_metadata(meta)
-            analysis_view.expression_matrix = canonical.assay_matrix.copy()
-            analysis_view.sample_metadata = canonical.sample_metadata.copy()
-            meta = _aligned_metadata(canonical, meta)
-            meta = mark_placeholder_metadata(meta, False)
+        meta = _resolved_meta_for_view(analysis_view, meta_path)
         return cls(
             raw_bundle=raw_bundle,
             analysis_view=analysis_view,
@@ -202,10 +202,10 @@ class QualitativeAnalysis:
         return classify_input(input_path).to_dict()
 
     def _setup_output_dirs(self) -> None:
-        for name in ["results", "figures", "reports", "logs"]:
+        for name in ["results", "figures", "reports", "logs", "tables"]:
             (self.config.output_path() / name).mkdir(parents=True, exist_ok=True)
         if self.config.write_audit_outputs():
-            for name in ["intermediate", "tables"]:
+            for name in ["intermediate"]:
                 (self.config.output_path() / name).mkdir(parents=True, exist_ok=True)
 
     def _write_canonical_outputs(self) -> Path | None:
@@ -406,7 +406,7 @@ class QualitativeAnalysis:
         cumulative = self.run_m01c()
         overlap = self.run_m01d()
         if self.config.write_audit_outputs():
-            save_tables(
+            save_m01_tables(
                 self.config.output_path(),
                 identification_stats=identification,
                 overlap_stats=overlap,

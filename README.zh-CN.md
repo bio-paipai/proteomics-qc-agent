@@ -4,7 +4,7 @@
 
 `识别 -> 软件知识库 -> raw bundle -> analysis view -> 初步 QC -> 预处理 -> 正式分析`
 
-它可以先快速识别常见导出家族，例如 `DIA-NN`、`FragPipe`、`Mascot`、`MaxQuant`、`PEAKS`、`Proteome Discoverer`、`Spectronaut`、`Skyline`，再进入更保真的原始语义提取流程。当前最完整、回归测试最充分的仍然是 `DIA-NN` 主链。
+它可以先快速识别常见导出家族，例如 `DIA-NN`、`FragPipe`、`Mascot`、`MaxQuant`、`PEAKS`、`Proteome Discoverer`、`Spectronaut`、`Skyline`，再进入更保真的原始语义提取流程。当前最完整、回归测试最充分的仍然是面向 `label-free DIA` 的 `DIA-NN` 主链。
 
 ## 项目定位
 
@@ -12,6 +12,7 @@
 - 先保留原始语义，再派生分析矩阵，不再一开始就压成瘦矩阵
 - 把“软件知识建议”“初步 QC”“用户预处理决策”“正式分析”拆开
 - 输出对 Agent 友好：默认给出简洁结果，需要时再追加审计级中间文件，仍保留 CLI、Python API、MCP
+- 现在也支持持久会话层：可以通过自然语言驱动整理输入、预处理和 QC
 
 ## 当前流程
 
@@ -69,6 +70,54 @@ flowchart LR
 pip install proteomics-qc-agent
 ```
 
+如果要启用 MCP：
+
+```bash
+pip install "proteomics-qc-agent[mcp]"
+```
+
+### 会话式入口
+
+单轮自然语言驱动完整 QC：
+
+```bash
+pqc chat \
+  --message "帮我做完整 QC" \
+  --input ./data/software/cases/DIA-NN/report.pg_matrix_ProtE.tsv \
+  --meta ./data/software/meta/sample_info_demo.csv \
+  --output ./output/chat_demo
+```
+
+先扫描目录，再让系统推荐主输入：
+
+```bash
+pqc chat \
+  --message "扫描这个目录，准备 DIA 工作流" \
+  --workspace ./data/software/cases/DIA-NN \
+  --output ./output/chat_workspace
+```
+
+进入本地连续会话：
+
+```bash
+pqc repl \
+  --workspace ./data/software/cases/DIA-NN \
+  --meta ./data/software/meta/sample_info_demo.csv \
+  --output ./output/chat_session
+```
+
+查看当前 session：
+
+```bash
+pqc session-show --output ./output/chat_session
+```
+
+会话状态默认保存到：
+
+```text
+output/<run>/.pqc_session/session.json
+```
+
 运行内置 demo：
 
 ```bash
@@ -112,6 +161,24 @@ pqc preprocess \
 这条路径仍然会输出带 `initial QC` 的预处理报告和分析矩阵，但不会假装做依赖分组信息的解释。
 
 ## Python API
+
+自然语言会话编排：
+
+```python
+from proteomics_qc import run_conversation_turn
+
+result = run_conversation_turn(
+    message="帮我先识别这个 DIA 结果，再做完整 QC",
+    input_path="./data/software/cases/DIA-NN/report.pg_matrix_ProtE.tsv",
+    meta_path="./data/software/meta/sample_info_demo.csv",
+    output_dir="./output/chat_demo",
+)
+
+print(result.to_dict()["assistant_message"])
+print(result.to_dict()["artifacts"])
+```
+
+直接分析 API：
 
 ```python
 from proteomics_qc import M01Config, QualitativeAnalysis
@@ -171,6 +238,10 @@ reloaded = QualitativeAnalysis.from_canonical(
 results/
   diann_analysis_table.csv
   sample_metadata.csv
+tables/
+  M00_pca_coordinates.csv
+  M00_sample_correlation_matrix.csv
+  M00_sample_identification_counts.csv
 figures/
   M00A_pca_preview.png
   M00B_sample_correlation.png
@@ -183,9 +254,12 @@ figures/
 reports/
   preprocessing_report.json
   analysis_report.json
+.pqc_session/
+  session.json
 ```
 
 对 `DIA-NN` 来说，`diann_analysis_table.csv` 会把核心 feature 注释和分析矩阵合并成一个主表。其他软件在专属 exporter 补齐前，仍可继续回退到通用拆分输出。
+默认模式下新增的 `tables/` 会给出 M00 预览图对应的数值表：PCA 坐标、样本相关性矩阵，以及每个样本的鉴定数量/缺失比例/中位强度摘要。
 
 如果你需要完整的 raw bundle、canonical package 和逐步审计产物，可以加：
 
@@ -209,6 +283,19 @@ reports/
   M01_qc_report.json
 ```
 
+如果你走的是会话层，返回 JSON 还会额外包含：
+
+- `assistant_message`
+- `intent`
+- `resolved_inputs`
+- `actions_run`
+- `artifacts`
+- `warnings`
+- `needs_clarification`
+- `needs_confirmation`
+- `next_suggestions`
+- `session_path`
+
 ## 当前不做的事情
 
 - 差异分析、富集分析等下游生物学模块
@@ -224,8 +311,12 @@ src/proteomics_qc/knowledge/    软件知识库
 src/proteomics_qc/extraction/   原始语义提取
 src/proteomics_qc/views/        分析视图派生
 src/proteomics_qc/exporters/    软件特有的默认交付输出
-src/proteomics_qc/qc/           初步 QC
+src/proteomics_qc/qc/           初步 QC 分析模块与编排
+src/proteomics_qc/m01/          M01 正式 QC 分析、作图与导表
+src/proteomics_qc/conversation/ 持久会话解析、session、workspace 与工作流编排
 src/proteomics_qc/              预处理、报告、CLI、MCP wrapper
+src/proteomics_qc/stats.py      M01 统计兼容转发层
+src/proteomics_qc/plots.py      M01 作图兼容转发层
 data/software/cases/            带来源说明的公开示例
 data/software/meta/             公共 demo metadata
 tests/assets/                   仅用于测试的夹具输入
@@ -237,6 +328,7 @@ docs/                           架构、快速开始、规格与规则说明
 
 - [英文 README](README.md)
 - [架构说明](docs/ARCHITECTURE.md)
+- [开发工作手册](docs/DEVELOPMENT_PLAYBOOK.zh-CN.md)
 - [知识库说明](docs/KNOWLEDGE_BASE.md)
 - [Quickstart](docs/QUICKSTART.md)
 - [输入规格](docs/INPUT_SPECS.md)

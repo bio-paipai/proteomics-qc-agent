@@ -12,7 +12,28 @@ This is a deliberate shift away from the old shape:
 
 The new goal is to preserve more software-specific semantics before deriving the analysis matrix.
 
+On top of that core pipeline, the repository now also exposes a persistent conversation layer:
+
+`conversation -> workspace resolution -> intent routing -> core pipeline tools`
+
 ## Layers
+
+### 0. Conversation orchestration
+
+Location:
+
+- `src/proteomics_qc/conversation/`
+
+Responsibility:
+
+- parse Chinese/English natural-language workflow requests
+- persist session state under `output/.pqc_session/session.json`
+- resolve explicit inputs, workspace-derived candidates, and prior session values
+- route requests to inspect, preprocess, full QC, or plot-only execution
+- stop on unknown formats with a rule-drafting payload instead of forcing generic analysis
+- require confirmation for high-risk actions such as sample exclusion, batch correction, forced imputation, or explicit input-mode override
+
+This layer does not replace the core analysis pipeline. It is a workflow orchestrator on top of it for CLI and MCP use.
 
 ### 1. Recognition
 
@@ -86,12 +107,11 @@ Location:
 
 Responsibility:
 
-- summarize missingness
-- summarize value distributions
-- summarize flagged features
+- prepare a preview-ready numeric matrix
+- orchestrate analysis-specific initial QC modules
 - render preview figures for PCA, sample correlation, missingness, and intensity distribution
-- flag potentially abnormal samples conservatively
-- surface software-specific risk notes before formal preprocessing
+- export the matching M00 tables
+- surface conservative sample warnings and software-specific risk notes before formal preprocessing
 
 This is a decision-support step, not the final M01 report.
 
@@ -114,18 +134,63 @@ Preprocessing now consumes `AnalysisMatrixView + ResolvedPreprocessingPlan`, whi
 
 Location:
 
+- `src/proteomics_qc/m01/`
 - `src/proteomics_qc/core.py`
+- `src/proteomics_qc/reporting.py`
+
+Compatibility shims:
+
 - `src/proteomics_qc/plots.py`
 - `src/proteomics_qc/stats.py`
-- `src/proteomics_qc/reporting.py`
 
 Responsibility:
 
-- run the M01 plotting and summary steps
+- run the M01 plotting and summary steps through analysis-specific modules
 - generate final figures, tables, and JSON reports
 - keep knowledge summary, initial QC, and preprocessing plan in the exported reports
 
 ## Main objects
+
+### `WorkflowIntent`
+
+Carries:
+
+- parsed user intent name
+- extracted runtime parameters
+- reasoning notes
+- clarification and confirmation flags
+
+### `ConversationState`
+
+Carries:
+
+- current output/session anchor
+- most recent input, workspace, metadata, and runtime overrides
+- most recent report path and generated artifacts
+- pending confirmation request
+- cached workspace manifest summary
+
+### `WorkspaceManifest`
+
+Carries:
+
+- workspace path
+- ranked input candidates
+- metadata candidates
+- existing report files
+- recommended input and metadata paths
+- clarification warnings when multiple candidates tie
+
+### `WorkflowResult`
+
+Carries:
+
+- user-facing assistant message
+- resolved intent and runtime inputs
+- executed actions
+- artifacts, warnings, and next suggestions
+- clarification / confirmation flags
+- session path
 
 ### `SoftwareKnowledgeProfile`
 
@@ -231,6 +296,19 @@ Carries:
 
 `QualitativeAnalysis.from_canonical()` follows the same shape, but starts from the internal canonical package.
 
+## Control flow in the conversation layer
+
+`run_conversation_turn()` now does the following:
+
+1. load the existing session from `output/.pqc_session/session.json`
+2. parse the incoming message into a `WorkflowIntent`
+3. merge explicit CLI/MCP arguments, parsed parameters, and prior session values
+4. optionally scan the workspace and build a `WorkspaceManifest`
+5. stop for clarification if no stable input can be resolved
+6. stop for confirmation on high-risk actions
+7. call the existing `QualitativeAnalysis` / inspect / rule helpers
+8. write the updated session and return a structured `WorkflowResult`
+
 ## Output model
 
 The pipeline now has two output modes:
@@ -238,12 +316,16 @@ The pipeline now has two output modes:
 - `default`
   - `results/diann_analysis_table.csv`
   - `results/sample_metadata.csv`
+  - `tables/M00_pca_coordinates.csv`
+  - `tables/M00_sample_correlation_matrix.csv`
+  - `tables/M00_sample_identification_counts.csv`
   - `figures/M00A_pca_preview.*`
   - `figures/M00B_sample_correlation.*`
   - `figures/M00C_missingness_overview.*`
   - `figures/M00D_intensity_distribution.*`
   - `reports/preprocessing_report.json`
   - `reports/analysis_report.json`
+  - `.pqc_session/session.json`
 - `audit`
   - everything in `default`, plus:
   - `intermediate/canonical_package/`
@@ -256,6 +338,19 @@ The pipeline now has two output modes:
   - `tables/M01_batch_qc_stats.csv`
 
 The canonical package remains useful as a compatibility and audit layer, but it is no longer the default user-facing output.
+
+When the conversation layer is used, the returned payload additionally includes:
+
+- `assistant_message`
+- `intent`
+- `resolved_inputs`
+- `actions_run`
+- `artifacts`
+- `warnings`
+- `needs_clarification`
+- `needs_confirmation`
+- `next_suggestions`
+- `session_path`
 For DIA-NN, the default user-facing output is intentionally merged into a single analysis table instead of exposing the full generic feature metadata file.
 
 ## Support policy
