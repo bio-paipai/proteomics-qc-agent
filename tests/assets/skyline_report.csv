@@ -1,0 +1,3 @@
+Replicate,Protein Name,Peptide Sequence,Total Area,File Name
+Tumor_1,ACTB,AGFAGDDAPR,100000,run1.raw
+Tumor_2,TP53,EPPLSQETFSDLWK,52000,run2.raw

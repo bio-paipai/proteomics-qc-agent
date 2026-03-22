@@ -1,0 +1,4 @@
+Protein.Group	Protein.Ids	Protein.Names	Genes	First.Protein.Description	RunA.raw	RunB.raw
+P001	P001	ABC116	ABC116	Example description	1000	1100
+P002	P002	ABC3	ABC3	Another description	900	950
+P003	P003	Protein72	GENE72	Third description	800	870

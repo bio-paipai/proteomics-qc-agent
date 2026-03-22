@@ -1,0 +1,3 @@
+PG.ProteinGroups	PG.Genes	PG.Quantity Tumor_1	PG.Quantity Tumor_2	PG.Qvalue
+P001	ACTB	100000	120000	0.001
+P002	TP53	50000	52000	0.005

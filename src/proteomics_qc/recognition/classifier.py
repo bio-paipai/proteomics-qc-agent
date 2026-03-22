@@ -1,0 +1,215 @@
+from __future__ import annotations
+
+from pathlib import Path
+import re
+
+import pandas as pd
+
+from ..schemas import CANONICAL_MANIFEST_FILE
+from ..utils import guess_sample_columns, is_numeric_like
+from .fallback import build_llm_handoff_prompt
+from .models import InputRecognitionResult, RecognitionCandidate, SoftwareSignature
+from .preview import preview_dataframe
+from .signatures import SOFTWARE_SIGNATURES
+
+
+def _normalize_label(value: object) -> str:
+    text = str(value).strip().lower()
+    text = text.replace("_", " ").replace(".", " ")
+    text = re.sub(r"[^a-z0-9]+", " ", text)
+    return text.strip()
+
+
+def _build_column_lookup(columns: list[str]) -> dict[str, str]:
+    return {_normalize_label(column): str(column) for column in columns}
+
+
+def _group_match_count(column_lookup: dict[str, str], groups: tuple[tuple[str, ...], ...]) -> tuple[int, list[str]]:
+    count = 0
+    reasons: list[str] = []
+    for group in groups:
+        matched = []
+        for candidate in group:
+            normalized_candidate = _normalize_label(candidate)
+            if any(
+                normalized_column == normalized_candidate
+                or normalized_column.startswith(f"{normalized_candidate} ")
+                for normalized_column in column_lookup
+            ):
+                matched.append(candidate)
+        if matched:
+            count += 1
+            reasons.append(f"matched columns like {', '.join(matched[:2])}")
+    return count, reasons
+
+
+def _sample_candidates(dataframe: pd.DataFrame, signature: SoftwareSignature) -> list[str]:
+    exclude_columns = [str(column) for column in dataframe.columns if not is_numeric_like(dataframe[column])]
+    return guess_sample_columns(
+        dataframe,
+        preferred_prefixes=list(signature.sample_prefixes),
+        exclude_columns=exclude_columns,
+    )
+
+
+def _score_signature(path: Path, dataframe: pd.DataFrame, signature: SoftwareSignature) -> RecognitionCandidate:
+    columns = [str(column) for column in dataframe.columns.tolist()]
+    column_lookup = _build_column_lookup(columns)
+    filename_lower = path.name.lower()
+    score = 0.0
+    reasons: list[str] = []
+
+    filename_hits = [hint for hint in signature.filename_hints if hint in filename_lower]
+    if filename_hits:
+        score += min(3.0, 1.5 * len(filename_hits))
+        reasons.append(f"filename hints matched: {', '.join(filename_hits)}")
+
+    strong_count, strong_reasons = _group_match_count(column_lookup, signature.strong_column_groups)
+    if strong_count:
+        score += 4.0 * strong_count
+        reasons.extend(strong_reasons)
+
+    optional_count, optional_reasons = _group_match_count(column_lookup, signature.optional_column_groups)
+    if optional_count:
+        score += 1.5 * optional_count
+        reasons.extend(optional_reasons[:2])
+
+    negative_count, negative_reasons = _group_match_count(column_lookup, signature.negative_column_groups)
+    if negative_count:
+        score -= 4.0 * negative_count
+        reasons.extend([f"negative signal: {reason}" for reason in negative_reasons])
+
+    sample_candidates = _sample_candidates(dataframe, signature)
+    if len(sample_candidates) >= signature.min_numeric_columns:
+        score += 2.5
+        reasons.append(f"found {len(sample_candidates)} likely sample columns")
+    elif sample_candidates:
+        score += 0.5
+        reasons.append(f"found only {len(sample_candidates)} likely sample columns")
+    else:
+        score -= 1.0
+
+    if strong_count < signature.min_strong_matches:
+        score -= 3.0
+        reasons.append("not enough strong software-specific columns")
+
+    confidence = max(0.0, min(0.99, 0.45 + max(score, 0.0) / 20.0))
+    return RecognitionCandidate(
+        software_id=signature.software_id,
+        display_name=signature.display_name,
+        score=round(score, 3),
+        confidence=round(confidence, 3),
+        reasons=reasons,
+        parser_supported=signature.parser_supported,
+    )
+
+
+def classify_input(input_path: str | Path) -> InputRecognitionResult:
+    path = Path(input_path)
+    if path.name == CANONICAL_MANIFEST_FILE or (path.is_dir() and (path / CANONICAL_MANIFEST_FILE).exists()):
+        candidate = RecognitionCandidate(
+            software_id="canonical",
+            display_name="Canonical Package",
+            score=999.0,
+            confidence=0.99,
+            reasons=["canonical package manifest detected"],
+            parser_supported=True,
+        )
+        return InputRecognitionResult(
+            decision="matched",
+            predicted_software="canonical",
+            display_name="Canonical Package",
+            confidence=0.99,
+            parser_supported=True,
+            candidates=[candidate],
+            reasons=candidate.reasons,
+            file_name=path.name,
+            suffix=path.suffix.lower(),
+            sample_column_candidates=[],
+            columns=[],
+            recommended_input_mode="canonical",
+            notes=["Internal canonical package generated by this project."],
+        )
+
+    try:
+        dataframe, read_options, raw_preview_lines = preview_dataframe(path)
+    except Exception as exc:
+        llm_prompt = build_llm_handoff_prompt(path, [], [], [], [])
+        return InputRecognitionResult(
+            decision="unmatched",
+            predicted_software="other",
+            display_name="Other",
+            confidence=0.0,
+            parser_supported=False,
+            candidates=[],
+            reasons=[f"Failed to preview file structure: {exc}"],
+            file_name=path.name,
+            suffix=path.suffix.lower(),
+            sample_column_candidates=[],
+            columns=[],
+            read_options={},
+            requires_user_confirmation=True,
+            llm_handoff_prompt=llm_prompt,
+            recommended_input_mode="",
+            notes=["Automatic classification could not preview this file; user confirmation is required."],
+        )
+
+    columns = [str(column) for column in dataframe.columns.tolist()]
+    candidates = sorted(
+        [_score_signature(path, dataframe, signature) for signature in SOFTWARE_SIGNATURES],
+        key=lambda candidate: candidate.score,
+        reverse=True,
+    )
+    top = candidates[0]
+    second = candidates[1] if len(candidates) > 1 else None
+    sample_column_candidates = guess_sample_columns(dataframe)
+    margin = top.score - second.score if second else top.score
+
+    if top.score >= 8.0 and margin >= 2.0:
+        decision = "matched"
+        requires_user_confirmation = False
+    elif top.score >= 4.0:
+        decision = "uncertain"
+        requires_user_confirmation = True
+    else:
+        decision = "unmatched"
+        requires_user_confirmation = True
+
+    predicted = top.software_id if decision != "unmatched" else "other"
+    display_name = top.display_name if decision != "unmatched" else "Other"
+    llm_prompt = ""
+    notes: list[str] = []
+    if decision != "matched":
+        llm_prompt = build_llm_handoff_prompt(
+            path,
+            columns,
+            sample_column_candidates,
+            candidates,
+            raw_preview_lines,
+        )
+        notes.append("Automatic classification is not confident enough; user confirmation is recommended.")
+    if predicted not in {"other", "canonical"} and top.parser_supported and predicted != "diann":
+        notes.append(
+            "Automatic recognition can drive the full pipeline for this software. "
+            "Detailed adapter inspection remains richest for DIA-NN and canonical package inputs."
+        )
+
+    recommended_input_mode = predicted if predicted != "other" and top.parser_supported else ""
+    return InputRecognitionResult(
+        decision=decision,
+        predicted_software=predicted,
+        display_name=display_name,
+        confidence=top.confidence if decision != "unmatched" else 0.0,
+        parser_supported=top.parser_supported if decision != "unmatched" else False,
+        candidates=candidates[:5],
+        reasons=top.reasons,
+        file_name=path.name,
+        suffix=path.suffix.lower(),
+        sample_column_candidates=sample_column_candidates,
+        columns=columns,
+        read_options=read_options,
+        requires_user_confirmation=requires_user_confirmation,
+        llm_handoff_prompt=llm_prompt,
+        recommended_input_mode=recommended_input_mode,
+        notes=notes,
+    )

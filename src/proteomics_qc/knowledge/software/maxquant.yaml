@@ -1,0 +1,94 @@
+software_id: maxquant
+display_name: MaxQuant
+knowledge_version: "2026.03"
+software_version_scope: General proteinGroups-style exports with LFQ intensity columns.
+evidence_level: curated_fixture
+last_reviewed: "2026-03-21"
+source_summary: Curated from bundled MaxQuant-style fixture data, recognition signatures, and repository extraction logic.
+sources:
+  - type: internal_fixture
+    title: MaxQuant fixture export
+    path: tests/assets/maxquant_proteinGroups.txt
+    notes: Captures LFQ intensity, contaminant, and reverse columns.
+  - type: internal_code
+    title: Recognition signatures
+    path: src/proteomics_qc/recognition/signatures.py
+    notes: Defines MaxQuant column-group and prefix hints.
+external_sources:
+  - type: official_doc
+    title: MaxQuant documentation
+    url: https://cox-labs.github.io/coxdocs/maxquant_instructions.html
+    notes: Official Cox Lab documentation for MaxQuant output and workflows.
+  - type: literature
+    title: MaxQuant enables high peptide identification rates, individualized p.p.b.-range mass accuracies and proteome-wide protein quantification
+    url: https://www.nature.com/articles/nbt.1511
+    notes: Foundational MaxQuant paper in Nature Biotechnology.
+preferred_expression_columns:
+  - LFQ intensity
+fallback_expression_columns:
+  - Intensity
+recommended_feature_fields:
+  - feature_id
+  - source_identifier
+  - primary_accession
+  - gene_symbol
+  - description
+  - protein_group
+  - is_contaminant
+  - is_reverse
+  - peptide_count
+  - unique_peptide_count
+recommended_flags_to_mark:
+  - is_contaminant
+  - is_reverse
+recommended_flags_to_filter_by_default: []
+recommended_transform: log2
+recommended_normalization_candidates:
+  - median
+risk_notes:
+  - Reverse and contaminant rows are usually filtered before downstream interpretation, but should remain archived.
+common_research_practice_notes:
+  - LFQ intensity columns are commonly used for protein-level comparative analysis.
+default_study_design_hints:
+  - comparative_grouped
+flag_reliability:
+  is_contaminant: recommended
+  is_reverse: recommended
+normalization_caution: LFQ intensities already reflect MaxQuant-specific normalization logic, so additional normalization should be applied cautiously.
+filtering_caution: Reverse and contaminant entries are often removed for interpretation, but archived provenance should be retained.
+supports_group_filtering: true
+supports_batch_summary: true
+targeted_mode_hint: false
+column_hints:
+  identifier_candidates:
+    - Protein IDs
+    - Majority protein IDs
+  accession_candidates:
+    - Protein IDs
+    - Majority protein IDs
+  protein_group_candidates:
+    - Protein IDs
+  gene_symbol_candidates:
+    - Gene names
+  description_candidates:
+    - Protein names
+    - Fasta headers
+  contaminant_flag_candidates:
+    - Potential contaminant
+  reverse_flag_candidates:
+    - Reverse
+  peptide_count_candidates:
+    - Peptides
+  unique_peptide_count_candidates:
+    - Unique peptides
+  sample_exclude_columns:
+    - Protein IDs
+    - Majority protein IDs
+    - Gene names
+    - Protein names
+    - Potential contaminant
+    - Reverse
+sample_prefixes:
+  - LFQ intensity
+  - Intensity
+default_support_level: recognized

@@ -1,0 +1,92 @@
+software_id: proteomediscoverer
+display_name: Proteome Discoverer
+knowledge_version: "2026.03"
+software_version_scope: General protein abundance exports from Proteome Discoverer; normalized and unnormalized variants may differ.
+evidence_level: curated_fixture
+last_reviewed: "2026-03-21"
+source_summary: Curated from repository PD-style fixtures, recognition signatures, and current preprocessing semantics around normalized abundance.
+sources:
+  - type: internal_fixture
+    title: Proteome Discoverer fixture export
+    path: tests/assets/pd_proteins.tsv
+    notes: Includes abundance and PSM count columns.
+  - type: internal_code
+    title: Recognition signatures
+    path: src/proteomics_qc/recognition/signatures.py
+    notes: Encodes PD column and sample-prefix cues.
+external_sources:
+  - type: official_doc
+    title: Proteome Discoverer User Guides
+    url: https://knowledge1.thermofisher.com/Software_and_Downloads/Chromatography_and_Mass_Spectrometry_Software/Proteome_Discoverer/Proteome_Discoverer_User_Guides
+    notes: Official Thermo Fisher documentation landing page.
+  - type: official_doc
+    title: Proteome Discoverer User Guide PDF
+    url: https://assets.thermofisher.com/TFS-Assets/CMD/manuals/Man-XCALI-97808-Proteome-Discoverer-User-ManXCALI97808-EN.pdf
+    notes: User guide covering abundance and normalization workflows.
+preferred_expression_columns:
+  - Abundance
+fallback_expression_columns:
+  - Normalized Abundance
+  - Abundances
+recommended_feature_fields:
+  - feature_id
+  - primary_accession
+  - gene_symbol
+  - description
+  - psm_count
+recommended_flags_to_mark:
+  - is_contaminant
+recommended_flags_to_filter_by_default: []
+recommended_transform: log2
+recommended_normalization_candidates:
+  - median
+risk_notes:
+  - Some PD exports are already normalized; preserve the vendor label and avoid blind re-normalization.
+common_research_practice_notes:
+  - Abundance columns are often used directly, with normalized abundance treated as already adjusted input.
+default_study_design_hints:
+  - comparative_grouped
+flag_reliability:
+  is_contaminant: recommended
+normalization_caution: Vendor-labeled normalized abundance should not be normalized a second time by default.
+filtering_caution: Group-aware filtering is reasonable for protein abundance tables but should not be applied blindly to already sparse exports.
+supports_group_filtering: true
+supports_batch_summary: true
+targeted_mode_hint: false
+column_hints:
+  identifier_candidates:
+    - Accession
+    - Accessions
+    - Master Protein Accessions
+  accession_candidates:
+    - Accession
+    - Accessions
+    - Master Protein Accessions
+  protein_group_candidates:
+    - Master Protein Accessions
+    - Accession
+  gene_symbol_candidates:
+    - Gene Symbol
+    - Gene ID
+  description_candidates:
+    - Description
+    - Protein Description
+  psm_count_candidates:
+    - "# PSMs"
+    - PSMs
+  contaminant_flag_candidates:
+    - Contaminant
+  sample_exclude_columns:
+    - Accession
+    - Accessions
+    - Master Protein Accessions
+    - Gene Symbol
+    - Gene ID
+    - Description
+    - Protein Description
+    - "# PSMs"
+sample_prefixes:
+  - Abundance
+  - Abundances
+  - Normalized Abundance
+default_support_level: recognized

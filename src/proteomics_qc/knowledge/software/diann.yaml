@@ -1,0 +1,106 @@
+software_id: diann
+display_name: DIA-NN
+knowledge_version: "2026.03"
+software_version_scope: General DIA-NN wide protein-group matrix exports; not pinned to a single vendor release.
+evidence_level: first_tier_curated
+last_reviewed: "2026-03-21"
+source_summary: Curated from the public DIA-NN example in the repository, built-in parser rules, recognition signatures, and current extraction tests.
+sources:
+  - type: internal_public_example
+    title: DIA-NN public example
+    path: data/software/cases/DIA-NN/report.pg_matrix_ProtE.tsv
+    notes: Public protein-group matrix example used in repository docs.
+  - type: internal_rule
+    title: Built-in output rule
+    path: src/proteomics_qc/resources/rules/builtin_output_rules.yaml
+    notes: Provides identifier, gene, q-value, and semantic hints.
+  - type: internal_code
+    title: Recognition signatures
+    path: src/proteomics_qc/recognition/signatures.py
+    notes: Encodes column-level recognition cues for DIA-NN.
+external_sources:
+  - type: official_doc
+    title: DIA-NN documentation
+    url: https://vdemichev.github.io/DiaNN/
+    notes: Official software documentation and command-line option reference.
+  - type: literature
+    title: "DIA-NN: neural networks and interference correction enable deep proteome coverage in high throughput"
+    url: https://www.nature.com/articles/s41592-019-0638-x
+    notes: Foundational DIA-NN paper in Nature Methods.
+preferred_expression_columns:
+  - pg_matrix_numeric_columns
+fallback_expression_columns:
+  - intensity_like_numeric_columns
+recommended_feature_fields:
+  - feature_id
+  - source_identifier
+  - primary_accession
+  - gene_symbol
+  - description
+  - protein_group
+  - q_value
+  - confidence_score
+recommended_flags_to_mark:
+  - is_decoy
+  - is_contaminant
+  - is_reverse
+recommended_flags_to_filter_by_default:
+  - is_decoy
+recommended_transform: log2
+recommended_normalization_candidates:
+  - median
+  - quantile
+risk_notes:
+  - Check whether the export is already normalized upstream before applying a second normalization.
+  - Protein-group matrices may still contain ambiguous groups and should be interpreted at the group level.
+common_research_practice_notes:
+  - Typical DIA-NN studies use the protein-group matrix as the downstream abundance table.
+  - Retain q-value style confidence columns in the archive object even when the analysis view only uses abundance values.
+default_study_design_hints:
+  - exploratory_unlabeled
+  - comparative_grouped
+flag_reliability:
+  is_decoy: safe_auto
+  is_contaminant: recommended
+  is_reverse: recommended
+normalization_caution: Only normalize when the export is not already vendor-normalized and initial QC indicates meaningful sample-scale dispersion.
+filtering_caution: Prefer group-aware filtering only when biological groups have replicate support.
+supports_group_filtering: true
+supports_batch_summary: true
+targeted_mode_hint: false
+column_hints:
+  identifier_candidates:
+    - Protein.Group
+    - Protein.Ids
+    - Protein IDs
+  accession_candidates:
+    - Protein.Ids
+    - Protein IDs
+  protein_group_candidates:
+    - Protein.Group
+  gene_symbol_candidates:
+    - Genes
+    - Gene names
+  description_candidates:
+    - First.Protein.Description
+    - Protein.Names
+    - Protein names
+  q_value_candidates:
+    - Q.Value
+    - Q.Value.Global
+  confidence_candidates:
+    - Global.Q.Value
+  sample_exclude_columns:
+    - Protein.Group
+    - Protein.Ids
+    - Protein IDs
+    - Protein.Names
+    - Protein names
+    - First.Protein.Description
+    - Genes
+    - Gene names
+    - Q.Value
+    - Q.Value.Global
+    - Global.Q.Value
+sample_prefixes: []
+default_support_level: first-tier

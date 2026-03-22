@@ -1,0 +1,34 @@
+version: 1
+rules:
+  - input_mode: diann
+    source_engine: diann
+    support_tier: first-tier
+    description: DIA-NN protein-group matrix export
+    file_hints:
+      - pg_matrix
+      - diann
+    identifier_candidates:
+      - Protein.Group
+      - Protein.Ids
+      - Protein IDs
+    gene_candidates:
+      - Genes
+      - Gene names
+    accession_candidates:
+      - Protein.Ids
+      - Protein IDs
+    gene_symbol_candidates:
+      - Genes
+      - Gene names
+    protein_group_candidates:
+      - Protein.Group
+    q_value_candidates:
+      - Q.Value
+      - Q.Value.Global
+    confidence_candidates:
+      - Global.Q.Value
+    value_scale: linear
+    value_normalization_state: unnormalized
+    notes:
+      - Preferred input is report.pg_matrix.tsv or a protein-level matrix export.
+      - The project intentionally focuses on DIA-NN and internal canonical packages derived from DIA-NN.

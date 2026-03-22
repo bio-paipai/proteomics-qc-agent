@@ -1,0 +1,81 @@
+software_id: spectronaut
+display_name: Spectronaut
+knowledge_version: "2026.03"
+software_version_scope: General Spectronaut protein-group reports; both wide and long variants may exist.
+evidence_level: curated_fixture
+last_reviewed: "2026-03-21"
+source_summary: Curated from repository Spectronaut-style fixtures, recognition signatures, and current extraction heuristics.
+sources:
+  - type: internal_fixture
+    title: Spectronaut fixture export
+    path: tests/assets/spectronaut_report.tsv
+    notes: Includes PG.Quantity and PG.Qvalue fields.
+  - type: internal_code
+    title: Recognition signatures
+    path: src/proteomics_qc/recognition/signatures.py
+    notes: Defines Spectronaut protein-group recognition cues.
+external_sources:
+  - type: official_doc
+    title: Spectronaut user manual
+    url: https://biognosys.com/content/uploads/2022/12/Spectronaut-19-manual-v3.pdf
+    notes: Official Spectronaut manual PDF from Biognosys.
+  - type: official_doc
+    title: Spectronaut release overview
+    url: https://biognosys.com/news/biognosys-launches-spectronaut-19-and-presents-advances-with-its-research-platforms-at-the-asms-2024-annual-conference/
+    notes: Official Biognosys overview page for a recent Spectronaut release.
+preferred_expression_columns:
+  - PG.Quantity
+fallback_expression_columns:
+  - PG.MaxLFQ
+  - Quantity
+recommended_feature_fields:
+  - feature_id
+  - protein_group
+  - gene_symbol
+  - q_value
+recommended_flags_to_mark:
+  - is_decoy
+recommended_flags_to_filter_by_default:
+  - is_decoy
+recommended_transform: log2
+recommended_normalization_candidates:
+  - median
+risk_notes:
+  - Spectronaut report variants can be long-form or wide-form; pivoting may be required for some exports.
+common_research_practice_notes:
+  - PG.Quantity style protein-group columns are commonly used for downstream protein-level analysis.
+default_study_design_hints:
+  - comparative_grouped
+  - exploratory_unlabeled
+flag_reliability:
+  is_decoy: safe_auto
+normalization_caution: Spectronaut quantity exports may already reflect vendor processing, so extra normalization should be guided by QC.
+filtering_caution: Group-aware filtering is appropriate for wide protein-group matrices when replicate support exists.
+supports_group_filtering: true
+supports_batch_summary: true
+targeted_mode_hint: false
+column_hints:
+  identifier_candidates:
+    - PG.ProteinGroups
+  accession_candidates:
+    - PG.ProteinGroups
+  protein_group_candidates:
+    - PG.ProteinGroups
+  gene_symbol_candidates:
+    - PG.Genes
+  q_value_candidates:
+    - PG.Qvalue
+    - PG.GlobalQvalue
+  decoy_flag_candidates:
+    - EG.IsDecoy
+    - PG.IsDecoy
+  sample_exclude_columns:
+    - PG.ProteinGroups
+    - PG.Genes
+    - PG.Qvalue
+    - PG.GlobalQvalue
+sample_prefixes:
+  - PG.Quantity
+  - PG.MaxLFQ
+  - Quantity
+default_support_level: recognized

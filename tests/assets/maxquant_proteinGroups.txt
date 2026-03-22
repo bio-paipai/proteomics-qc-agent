@@ -1,0 +1,3 @@
+Protein IDs	Gene names	LFQ intensity Tumor_1	LFQ intensity Tumor_2	Potential contaminant	Reverse
+P001;P002	ACTB	100000	120000		
+P003	TP53	50000	55000		

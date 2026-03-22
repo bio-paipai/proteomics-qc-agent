@@ -1,0 +1,89 @@
+software_id: fragpipe
+display_name: FragPipe
+knowledge_version: "2026.03"
+software_version_scope: General FragPipe protein-table exports; may vary across search and reporting modules.
+evidence_level: curated_fixture
+last_reviewed: "2026-03-21"
+source_summary: Curated from bundled FragPipe-style fixture data, recognition signatures, and current extraction heuristics.
+sources:
+  - type: internal_fixture
+    title: FragPipe fixture export
+    path: tests/assets/fragpipe_proteins.tsv
+    notes: Small fixture used for recognition and raw-bundle tests.
+  - type: internal_code
+    title: Recognition signatures
+    path: src/proteomics_qc/recognition/signatures.py
+    notes: Encodes FragPipe filename, column, and sample-prefix cues.
+external_sources:
+  - type: official_doc
+    title: FragPipe workflows documentation
+    url: https://fragpipe.nesvilab.org/docs/tutorial_fragpipe_workflows.html
+    notes: Official usage and workflow documentation.
+  - type: literature
+    title: Analysis of DIA proteomics data using MSFragger-DIA and FragPipe computational platform
+    url: https://www.nature.com/articles/s41467-023-39869-5
+    notes: Nature Communications article describing FragPipe-based DIA analysis.
+preferred_expression_columns:
+  - MaxLFQ Intensity
+fallback_expression_columns:
+  - Intensity
+  - Area
+recommended_feature_fields:
+  - feature_id
+  - source_identifier
+  - primary_accession
+  - gene_symbol
+  - peptide_count
+  - unique_peptide_count
+recommended_flags_to_mark:
+  - is_decoy
+recommended_flags_to_filter_by_default:
+  - is_decoy
+recommended_transform: log2
+recommended_normalization_candidates:
+  - median
+risk_notes:
+  - FragPipe exports differ across versions; inspect whether abundance columns are MaxLFQ, intensity, or area-based.
+common_research_practice_notes:
+  - MaxLFQ abundance columns are usually preferred when available.
+default_study_design_hints:
+  - comparative_grouped
+  - exploratory_unlabeled
+flag_reliability:
+  is_decoy: safe_auto
+normalization_caution: MaxLFQ-like abundance columns may already reduce sample-scale bias, so additional normalization should be conservative.
+filtering_caution: Group-aware filtering is appropriate only when replicate counts are sufficient and abundance columns are protein-level.
+supports_group_filtering: true
+supports_batch_summary: true
+targeted_mode_hint: false
+column_hints:
+  identifier_candidates:
+    - Protein ID
+    - Protein IDs
+  accession_candidates:
+    - Protein ID
+    - Protein IDs
+  protein_group_candidates:
+    - Protein ID
+  gene_symbol_candidates:
+    - Gene
+    - Gene Name
+    - Gene Names
+  peptide_count_candidates:
+    - Peptides
+  unique_peptide_count_candidates:
+    - Unique Peptides
+  decoy_flag_candidates:
+    - Decoy
+  sample_exclude_columns:
+    - Protein ID
+    - Protein IDs
+    - Gene
+    - Gene Name
+    - Peptides
+    - Unique Peptides
+sample_prefixes:
+  - MaxLFQ Intensity
+  - Intensity
+  - Area
+default_support_level: recognized

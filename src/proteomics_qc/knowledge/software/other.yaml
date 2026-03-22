@@ -1,0 +1,41 @@
+software_id: other
+display_name: Other
+knowledge_version: "2026.03"
+software_version_scope: Unknown or unsupported quantitative export families.
+evidence_level: fallback
+last_reviewed: "2026-03-21"
+source_summary: Conservative fallback profile used when no software-specific knowledge file is available.
+sources:
+  - type: internal_code
+    title: Knowledge fallback
+    path: src/proteomics_qc/knowledge/loader.py
+    notes: Loader falls back to this profile when no named profile exists.
+external_sources: []
+preferred_expression_columns:
+  - numeric_columns
+fallback_expression_columns: []
+recommended_feature_fields:
+  - feature_id
+  - source_identifier
+recommended_flags_to_mark: []
+recommended_flags_to_filter_by_default: []
+recommended_transform: auto
+recommended_normalization_candidates:
+  - median
+risk_notes:
+  - Unknown exports should be reviewed manually before formal downstream interpretation.
+common_research_practice_notes:
+  - Preserve all original identifiers and quantitative columns until a software-specific mapping is confirmed.
+default_study_design_hints:
+  - exploratory_unlabeled
+flag_reliability: {}
+normalization_caution: Unknown exports should not be aggressively normalized without confirming abundance semantics.
+filtering_caution: Group-aware filtering should stay off until metadata and quantitative meaning are validated.
+supports_group_filtering: false
+supports_batch_summary: false
+targeted_mode_hint: false
+column_hints:
+  identifier_candidates: []
+  sample_exclude_columns: []
+sample_prefixes: []
+default_support_level: unknown

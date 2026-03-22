@@ -1,0 +1,74 @@
+software_id: mascot
+display_name: Mascot
+knowledge_version: "2026.03"
+software_version_scope: Generic protein-export style tables derived from Mascot reports.
+evidence_level: curated_fixture
+last_reviewed: "2026-03-21"
+source_summary: Curated from repository Mascot-style fixture data and internal recognition/extraction conventions.
+sources:
+  - type: internal_fixture
+    title: Mascot fixture export
+    path: tests/assets/mascot_export.csv
+    notes: Small quantitative export fixture used for classification and extraction tests.
+  - type: internal_code
+    title: Recognition signatures
+    path: src/proteomics_qc/recognition/signatures.py
+    notes: Provides Mascot-specific structural cues.
+external_sources:
+  - type: official_doc
+    title: Mascot workflow for LC-MS/MS data
+    url: https://www.matrixscience.com/help/mascot_workflow_intro.html
+    notes: Matrix Science workflow overview including protein quantitation discussion.
+  - type: official_doc
+    title: Mascot reporter quantitation help
+    url: https://www.matrixscience.com/help/quant_reporter_help.html
+    notes: Official help page for Mascot reporter-ion quantitation.
+preferred_expression_columns:
+  - Area
+fallback_expression_columns:
+  - Abundance
+  - Intensity
+recommended_feature_fields:
+  - feature_id
+  - primary_accession
+  - description
+  - confidence_score
+recommended_flags_to_mark: []
+recommended_flags_to_filter_by_default: []
+recommended_transform: log2
+recommended_normalization_candidates:
+  - median
+risk_notes:
+  - Many Mascot exports are identification-centric; confirm that area columns reflect quantitative peptide rollup suitable for protein-level use.
+common_research_practice_notes:
+  - Quantitative interpretation often depends on how the export was post-processed outside Mascot itself.
+default_study_design_hints:
+  - exploratory_unlabeled
+flag_reliability: {}
+normalization_caution: Many Mascot-derived exports are semi-quantitative; avoid strong normalization unless the abundance semantics are clear.
+filtering_caution: Discovery-style protein filtering may be inappropriate when the export is identification-centric.
+supports_group_filtering: false
+supports_batch_summary: false
+targeted_mode_hint: false
+column_hints:
+  identifier_candidates:
+    - prot_acc
+  accession_candidates:
+    - prot_acc
+  protein_group_candidates:
+    - prot_acc
+  description_candidates:
+    - prot_desc
+  confidence_candidates:
+    - ion_score
+    - pep_exp_zq
+  sample_exclude_columns:
+    - prot_acc
+    - prot_desc
+    - ion_score
+    - pep_exp_zq
+sample_prefixes:
+  - Area
+  - Abundance
+  - Intensity
+default_support_level: recognized

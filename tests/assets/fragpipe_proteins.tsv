@@ -1,0 +1,3 @@
+Protein ID	Gene	MaxLFQ Intensity Tumor_1	MaxLFQ Intensity Tumor_2	Peptides
+P001	ACTB	100000	120000	12
+P002	TP53	50000	51000	8

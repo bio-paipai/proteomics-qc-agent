@@ -1,0 +1,5 @@
+sample_id,group,batch
+Tumor_1,Tumor,BatchA
+Tumor_2,Tumor,BatchA
+Normal_1,Normal,BatchB
+Normal_2,Normal,BatchB

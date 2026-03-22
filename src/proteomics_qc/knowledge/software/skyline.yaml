@@ -1,0 +1,73 @@
+software_id: skyline
+display_name: Skyline
+knowledge_version: "2026.03"
+software_version_scope: Long-form Skyline report exports that can be pivoted by replicate into a matrix.
+evidence_level: curated_fixture
+last_reviewed: "2026-03-21"
+source_summary: Curated from a small Skyline-style fixture and repository logic that pivots replicate-level long-form output.
+sources:
+  - type: internal_fixture
+    title: Skyline fixture export
+    path: tests/assets/skyline_report.csv
+    notes: Long-form report with replicate, protein, peptide, and total area fields.
+  - type: internal_code
+    title: Skyline extraction logic
+    path: src/proteomics_qc/extraction/bundle.py
+    notes: Documents the pivot-by-replicate behavior used to derive the analysis matrix.
+external_sources:
+  - type: official_doc
+    title: Skyline home and support ecosystem
+    url: https://skyline.ms/
+    notes: Official Skyline software site and documentation entry point.
+  - type: literature
+    title: "The Skyline Ecosystem: Informatics for Quantitative Mass Spectrometry Proteomics"
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC5799042/
+    notes: Open-access article describing Skyline and its ecosystem.
+preferred_expression_columns:
+  - Total Area
+fallback_expression_columns:
+  - Area
+recommended_feature_fields:
+  - feature_id
+  - primary_accession
+  - description
+recommended_flags_to_mark: []
+recommended_flags_to_filter_by_default: []
+recommended_transform: log2
+recommended_normalization_candidates:
+  - median
+risk_notes:
+  - Skyline exports are often long-form targeted data and may need pivoting by replicate and protein target.
+common_research_practice_notes:
+  - For long-form exports, replicate-level area values are usually pivoted into a protein-by-sample matrix before QC.
+default_study_design_hints:
+  - targeted_or_small_panel
+flag_reliability: {}
+normalization_caution: Targeted panels often have narrower feature sets, so aggressive normalization may distort expected assay behavior.
+filtering_caution: Discovery-style missingness filtering is usually inappropriate for targeted Skyline outputs.
+supports_group_filtering: false
+supports_batch_summary: false
+targeted_mode_hint: true
+column_hints:
+  identifier_candidates:
+    - Protein Name
+  accession_candidates:
+    - Protein Name
+  protein_group_candidates:
+    - Protein Name
+  gene_symbol_candidates: []
+  description_candidates:
+    - Protein Description
+  sample_id_candidates:
+    - Replicate
+  sample_exclude_columns:
+    - Replicate
+    - Protein Name
+    - Peptide Sequence
+    - Peptide Modified Sequence
+    - File Name
+    - Protein Description
+sample_prefixes:
+  - Total Area
+  - Area
+default_support_level: recognized

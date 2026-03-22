@@ -1,0 +1,81 @@
+software_id: peaks
+display_name: PEAKS
+knowledge_version: "2026.03"
+software_version_scope: Generic PEAKS protein export tables; report templates may vary.
+evidence_level: curated_fixture
+last_reviewed: "2026-03-21"
+source_summary: Curated from repository PEAKS-style fixtures plus internal recognition/extraction conventions.
+sources:
+  - type: internal_fixture
+    title: PEAKS fixture export
+    path: tests/assets/peaks_proteins.csv
+    notes: Captures accession, gene name, peptide count, and area fields.
+  - type: internal_code
+    title: Recognition signatures
+    path: src/proteomics_qc/recognition/signatures.py
+    notes: Defines PEAKS structural hints used by recognition.
+external_sources:
+  - type: official_doc
+    title: PEAKS Studio product and quantification overview
+    url: https://www.bioinfor.com/peaks-studio/
+    notes: Official product overview describing protein and peptide quantification capabilities.
+  - type: official_doc
+    title: PEAKS Studio 12 user manual
+    url: https://www.bioinfor.com/wp-content/uploads/2024/07/PEAKSStudio12_UserManual.pdf
+    notes: Public PEAKS manual with quantification-related descriptions.
+preferred_expression_columns:
+  - Area
+fallback_expression_columns:
+  - Abundance
+recommended_feature_fields:
+  - feature_id
+  - primary_accession
+  - gene_symbol
+  - peptide_count
+  - description
+recommended_flags_to_mark: []
+recommended_flags_to_filter_by_default: []
+recommended_transform: log2
+recommended_normalization_candidates:
+  - median
+risk_notes:
+  - PEAKS export structures vary with report template; keep the original annotation columns archived.
+common_research_practice_notes:
+  - Protein accession and peptide support are commonly retained for supplementary reporting.
+default_study_design_hints:
+  - comparative_grouped
+  - exploratory_unlabeled
+flag_reliability: {}
+normalization_caution: PEAKS abundance exports vary with report template, so normalization should be conservative unless the matrix semantics are clear.
+filtering_caution: Filtering thresholds should stay modest when peptide support is limited or the export is template-dependent.
+supports_group_filtering: true
+supports_batch_summary: true
+targeted_mode_hint: false
+column_hints:
+  identifier_candidates:
+    - Accession
+    - Protein Accession
+  accession_candidates:
+    - Accession
+    - Protein Accession
+  protein_group_candidates:
+    - Accession
+  gene_symbol_candidates:
+    - Gene Name
+    - Gene
+  description_candidates:
+    - Description
+  peptide_count_candidates:
+    - "#Peptides"
+    - Peptides
+  sample_exclude_columns:
+    - Accession
+    - Protein Accession
+    - Gene Name
+    - Gene
+    - Description
+    - "#Peptides"
+sample_prefixes:
+  - Area
+  - Abundance
+default_support_level: recognized

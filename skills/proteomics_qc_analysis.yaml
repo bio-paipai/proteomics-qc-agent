@@ -1,0 +1,56 @@
+name: proteomics_qc_analysis
+version: "0.1.0"
+description: |
+  Proteomics preprocessing and qualitative QC skill.
+  Detects DIA-NN protein-group result tables, converts them into a canonical package,
+  runs preprocessing and M01 QC, and returns figures plus structured reports.
+category: proteomics-qc
+tags:
+  - proteomics
+  - quality-control
+  - mcp
+  - agent
+  - mass-spectrometry
+mcp_server: proteomics-qc
+mcp_tools:
+  - name: run_qc_pipeline
+    description: End-to-end preprocessing and M01 qualitative QC
+  - name: count_identifications
+    description: Identification coverage and outlier detection
+  - name: dynamic_range_plot
+    description: Dynamic range plot and summary
+  - name: cumulative_identification_curve
+    description: Cumulative identification curve
+  - name: venn_upset_plot
+    description: Overlap summary plot
+parameters:
+  input_mode:
+    type: string
+    default: diann
+    enum: [diann]
+  normalization:
+    type: string
+    default: median
+    enum: [none, median, quantile]
+  min_valid_fraction:
+    type: float
+    default: 0.70
+input_format:
+  required:
+    - name: input_path
+      type: file
+      format: [csv, tsv, txt]
+      description: Exported DIA-NN protein-group table
+    - name: meta_path
+      type: file
+      format: [csv]
+      description: Sample metadata with sample_id and group columns
+output_format:
+  figures:
+    - M01A_identification_barplot.png
+    - M01B_dynamic_range.png
+    - M01C_cumulative_identification.png
+    - M01D_venn_upset.png
+  reports:
+    - M01_qc_report.json
+    - M01_preprocessing_report.json
